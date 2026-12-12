@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator demonstracyjny</title>
+
+    <link rel="stylesheet" href="assets/main.css">
+
+    <script src="assets/bar.js" defer></script>
+    <script src="assets/manifest.js" defer></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            color: #20242c;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .demo-container {
+            max-width: 520px;
+            margin: 35px auto;
+            background: white;
+            padding: 24px;
+            border-radius: 18px;
+            box-shadow: 0 5px 25px #00000012;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-top: 0;
+        }
+
+        .demo-label {
+            display: inline-block;
+            background: #e8efff;
+            color: #2456a6;
+            padding: 7px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #d5d9e0;
+            border-radius: 9px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 18px;
+            border: 0;
+            border-radius: 10px;
+            background: #2456a6;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .secondary {
+            background: #e9edf4;
+            color: #20242c;
+        }
+
+        .bottom_bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 5px;
+            margin-top: 25px;
+            background: white;
+            border-radius: 12px;
+        }
+
+        .bottom_element_grid {
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        #status {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #277345;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="demo-container">
+
+    <span class="demo-label">WERSJA DEMONSTRACYJNA</span>
+
+    <h1>Generator profilu</h1>
+    <p>Wprowadź przykładowe dane i zapisz swój profil.</p>
+
+    <form id="profileForm">
+
+        <label for="name">Imię</label>
+        <input id="name" name="name" type="text" required>
+
+        <label for="surname">Nazwisko</label>
+        <input id="surname" name="surname" type="text" required>
+
+        <label for="birthday">Data urodzenia</label>
+        <input id="birthday" name="birthday" type="date">
+
+        <label for="city">Miejscowość</label>
+        <input id="city" name="city" type="text">
+
+        <label for="nationality">Obywatelstwo</label>
+        <input id="nationality" name="nationality" type="text">
+
+        <label for="description">Opis profilu</label>
+        <textarea id="description" name="description" rows="4"></textarea>
+
+        <button type="submit">Zapisz i eksportuj JSON</button>
+
+    </form>
+
+    <button class="secondary" id="importButton" type="button">
+        Importuj zapisany profil
+    </button>
+
+    <input
+        type="file"
+        id="importFile"
+        accept=".json,application/json"
+        hidden
+    >
+
+    <p id="status" role="status"></p>
+
+    <div class="bottom_bar">
+        <div class="bottom_element_grid" send="home">Strona główna</div>
+        <div class="bottom_element_grid" send="services">Usługi</div>
+        <div class="bottom_element_grid" send="gen">Generator</div>
+    </div>
+
+</div>
+
+<script>
+const form = document.getElementById("profileForm");
+const statusText = document.getElementById("status");
+
+function getProfile() {
+    return {
+        name: document.getElementById("name").value,
+        surname: document.getElementById("surname").value,
+        birthday: document.getElementById("birthday").value,
+        city: document.getElementById("city").value,
+        nationality: document.getElementById("nationality").value,
+        description: document.getElementById("description").value,
+        savedAt: new Date().toISOString(),
+        demo: true
+    };
+}
+
+function downloadJSON(data) {
+    const blob = new Blob(
+        [JSON.stringify(data, null, 2)],
+        { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "profil-demonstracyjny.json";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+}
+
+form.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const profile = getProfile();
+
+    localStorage.setItem(
+        "demoProfile",
+        JSON.stringify(profile)
+    );
+
+    downloadJSON(profile);
+
+    statusText.textContent =
+        "Profil zapisany. Plik JSON został wyeksportowany.";
+});
+
+document.getElementById("importButton")
+    .addEventListener("click", function() {
+        document.getElementById("importFile").click();
+    });
+
+document.getElementById("importFile")
+    .addEventListener("change", async function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        try {
+            const profile = JSON.parse(await file.text());
+
+            const fields = [
+                "name", "surname", "birthday",
+                "city", "nationality", "description"
+            ];
+
+            fields.forEach(field => {
+                document.getElementById(field).value =
+                    typeof profile[field] === "string"
+                        ? profile[field]
+                        : "";
+            });
+
+            statusText.textContent = "Profil został zaimportowany.";
+        } catch {
+            statusText.textContent = "Nieprawidłowy plik JSON.";
+        }
+
+        event.target.value = "";
+    });
+
+// Automatyczne przywrócenie ostatnio zapisanego profilu.
+const savedProfile = localStorage.getItem("demoProfile");
+
+if (savedProfile) {
+    try {
+        const profile = JSON.parse(savedProfile);
+
+        [
+            "name", "surname", "birthday",
+            "city", "nationality", "description"
+        ].forEach(field => {
+            document.getElementById(field).value =
+                typeof profile[field] === "string"
+                    ? profile[field]
+                    : "";
+        });
+    } catch {
+        localStorage.removeItem("demoProfile");
+    }
+}
+</script>
+
+</body>
+</html>
